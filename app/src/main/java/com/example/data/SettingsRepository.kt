@@ -45,6 +45,8 @@ class SettingsRepository(context: Context) {
             minDurationSec = prefs.getInt(KEY_MIN_DURATION_SEC, 3),
             autoDeleteDays = prefs.getInt(KEY_AUTO_DELETE_DAYS, 0),
             showPostCallNotification = prefs.getBoolean(KEY_POST_CALL_NOTIF, true),
+            keepMonitoringInBackground = prefs.getBoolean(KEY_KEEP_MONITOR, true),
+            showCallOverlay = prefs.getBoolean(KEY_SHOW_CALL_OVERLAY, true),
             legalDisclosureAccepted = prefs.getBoolean(KEY_LEGAL_ACCEPTED, false),
             themeMode = theme
         )
@@ -64,6 +66,8 @@ class SettingsRepository(context: Context) {
             .putInt(KEY_MIN_DURATION_SEC, next.minDurationSec)
             .putInt(KEY_AUTO_DELETE_DAYS, next.autoDeleteDays)
             .putBoolean(KEY_POST_CALL_NOTIF, next.showPostCallNotification)
+            .putBoolean(KEY_KEEP_MONITOR, next.keepMonitoringInBackground)
+            .putBoolean(KEY_SHOW_CALL_OVERLAY, next.showCallOverlay)
             .putBoolean(KEY_LEGAL_ACCEPTED, next.legalDisclosureAccepted)
             .putString(KEY_THEME_MODE, next.themeMode.name)
             .apply()
@@ -80,9 +84,39 @@ class SettingsRepository(context: Context) {
     fun setAutoDeleteDays(days: Int) = update { it.copy(autoDeleteDays = days) }
     fun setShowPostCallNotification(enabled: Boolean) =
         update { it.copy(showPostCallNotification = enabled) }
+    fun setKeepMonitoringInBackground(enabled: Boolean) =
+        update { it.copy(keepMonitoringInBackground = enabled) }
+    fun setShowCallOverlay(enabled: Boolean) =
+        update { it.copy(showCallOverlay = enabled) }
     fun setLegalDisclosureAccepted(accepted: Boolean) =
         update { it.copy(legalDisclosureAccepted = accepted) }
     fun setThemeMode(mode: ThemeMode) = update { it.copy(themeMode = mode) }
+
+    // Durable call-state tracking survives process death between RINGING, OFFHOOK, and IDLE
+    fun setCallRinging(number: String) {
+        prefs.edit()
+            .putBoolean(KEY_CALL_WAS_RINGING, true)
+            .apply {
+                if (number.isNotBlank()) putString(KEY_CALL_LAST_NUMBER, number)
+            }
+            .apply()
+    }
+
+    fun updateLastCallNumber(number: String) {
+        if (number.isNotBlank()) {
+            prefs.edit().putString(KEY_CALL_LAST_NUMBER, number).apply()
+        }
+    }
+
+    fun getCallWasRinging(): Boolean = prefs.getBoolean(KEY_CALL_WAS_RINGING, false)
+    fun getLastCallNumber(): String = prefs.getString(KEY_CALL_LAST_NUMBER, "").orEmpty()
+
+    fun clearCallState() {
+        prefs.edit()
+            .putBoolean(KEY_CALL_WAS_RINGING, false)
+            .putString(KEY_CALL_LAST_NUMBER, "")
+            .apply()
+    }
 
     companion object {
         private const val PREFS_NAME = "callvault_settings"
@@ -96,7 +130,11 @@ class SettingsRepository(context: Context) {
         private const val KEY_MIN_DURATION_SEC = "min_duration_sec"
         private const val KEY_AUTO_DELETE_DAYS = "auto_delete_days"
         private const val KEY_POST_CALL_NOTIF = "post_call_notif"
+        private const val KEY_KEEP_MONITOR = "keep_monitor_bg"
+        private const val KEY_SHOW_CALL_OVERLAY = "show_call_overlay"
         private const val KEY_LEGAL_ACCEPTED = "legal_accepted"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_CALL_WAS_RINGING = "call_was_ringing"
+        private const val KEY_CALL_LAST_NUMBER = "call_last_number"
     }
 }

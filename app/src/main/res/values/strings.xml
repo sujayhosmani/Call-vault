@@ -18,6 +18,33 @@
     <string name="notif_action_pause">Pause</string>
     <string name="notif_action_resume">Resume</string>
     <string name="notif_saved_title">Call recording saved</string>
+    <string name="channel_monitor_name">Background Call Monitor</string>
+    <string name="channel_monitor_desc">Keeps call detection active even when the app is closed</string>
+    <string name="channel_prompt_name">Call Record Alerts</string>
+    <string name="channel_prompt_desc">Alerts with a one-tap Record button if Android blocks background mic start</string>
+    <string name="notif_monitor_title">Auto-record monitor active</string>
+    <string name="notif_monitor_text">Waiting for incoming or outgoing calls</string>
+    <string name="notif_monitor_pause">Pause</string>
+    <string name="notif_prompt_title">Call detected — tap to record</string>
+    <string name="notif_prompt_text">Android paused background mic start. Tap Record to capture this call.</string>
+    <string name="notif_prompt_action">Record</string>
+    <string name="bg_reliability_title">Background Reliability</string>
+    <string name="bg_keep_alive_title">Keep active when closed</string>
+    <string name="bg_keep_alive_desc">Runs a lightweight monitor so calls trigger recording even after swiping the app away</string>
+    <string name="bg_battery_title">Battery optimization</string>
+    <string name="bg_battery_unrestricted">Unrestricted — best reliability</string>
+    <string name="bg_battery_restricted">Optimized — tap to allow unrestricted background running</string>
+    <string name="bg_battery_button">Settings</string>
+    <string name="bg_restart_after_reboot">Restarts automatically after device reboot</string>
+    <string name="bg_overlay_title">Call Connected floating menu</string>
+    <string name="bg_overlay_desc">Shows a visible CallVault menu when a call connects with live recording controls</string>
+    <string name="bg_overlay_perm_title">Display over other apps</string>
+    <string name="bg_overlay_perm_granted">Allowed — floating menu ready during calls</string>
+    <string name="bg_overlay_perm_needed">Allow so the visible Call Connected menu can appear over calls</string>
+    <string name="overlay_call_connected">Call connected</string>
+    <string name="overlay_recording_live">Recording</string>
+    <string name="overlay_action_record">Record</string>
+    <string name="overlay_action_stop">Stop</string>
 
     <!-- Calls / Home -->
     <string name="search_placeholder">Search callers, numbers, or notes</string>

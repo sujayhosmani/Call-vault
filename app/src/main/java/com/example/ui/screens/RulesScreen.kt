@@ -24,15 +24,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -55,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.BackgroundStatus
 import com.example.data.ExclusionRuleEntity
 import com.example.data.PermissionStatus
 import com.example.data.RecordMode
@@ -67,9 +71,15 @@ fun RulesScreen(
     settings: RecorderSettings,
     rules: List<ExclusionRuleEntity>,
     permissionStatus: PermissionStatus,
+    backgroundStatus: BackgroundStatus,
     onSelectRecordMode: (RecordMode) -> Unit,
     onToggleIncoming: (Boolean) -> Unit,
     onToggleOutgoing: (Boolean) -> Unit,
+    onToggleKeepMonitoring: (Boolean) -> Unit,
+    onToggleShowOverlay: (Boolean) -> Unit,
+    onOpenOverlaySettings: () -> Unit,
+    onPreviewOverlay: () -> Unit,
+    onOpenBatterySettings: () -> Unit,
     onAddRuleClick: () -> Unit,
     onPickContactClick: () -> Unit,
     onDeleteRule: (ExclusionRuleEntity) -> Unit,
@@ -191,6 +201,247 @@ fun RulesScreen(
                             onCheckedChange = onToggleOutgoing,
                             testTag = "toggle_outgoing"
                         )
+                    }
+                }
+            }
+
+            // Background Reliability
+            item(key = "bg_reliability_section") {
+                SectionLabel(stringResource(R.string.bg_reliability_title))
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        (if (backgroundStatus.isMonitorRunning) accents.incoming else MaterialTheme.colorScheme.outline)
+                                            .copy(alpha = 0.16f)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Radar,
+                                    contentDescription = null,
+                                    tint = if (backgroundStatus.isMonitorRunning) accents.incoming
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.bg_keep_alive_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (backgroundStatus.isMonitorRunning) {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = accents.incoming.copy(alpha = 0.18f)
+                                        ) {
+                                            Text(
+                                                text = "ACTIVE",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = accents.incoming,
+                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = stringResource(R.string.bg_keep_alive_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = settings.keepMonitoringInBackground,
+                                onCheckedChange = onToggleKeepMonitoring,
+                                modifier = Modifier.testTag("toggle_keep_monitoring")
+                            )
+                        }
+
+                        RowDivider()
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.BatteryChargingFull,
+                                contentDescription = null,
+                                tint = if (backgroundStatus.isIgnoringBatteryOptimizations) accents.incoming
+                                else accents.manual,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.bg_battery_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (backgroundStatus.isIgnoringBatteryOptimizations)
+                                            R.string.bg_battery_unrestricted
+                                        else R.string.bg_battery_restricted
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (backgroundStatus.isIgnoringBatteryOptimizations) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = "Unrestricted",
+                                    tint = accents.incoming,
+                                    modifier = Modifier
+                                        .padding(end = 8.dp)
+                                        .size(18.dp)
+                                )
+                            } else {
+                                TextButton(
+                                    onClick = onOpenBatterySettings,
+                                    modifier = Modifier.testTag("open_battery_settings_button")
+                                ) {
+                                    Text(stringResource(R.string.bg_battery_button))
+                                }
+                            }
+                        }
+
+                        RowDivider()
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        (if (settings.showCallOverlay && backgroundStatus.canDrawOverlays) accents.incoming else MaterialTheme.colorScheme.outline)
+                                            .copy(alpha = 0.16f)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Layers,
+                                    contentDescription = null,
+                                    tint = if (settings.showCallOverlay && backgroundStatus.canDrawOverlays) accents.incoming
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.bg_overlay_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.bg_overlay_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = settings.showCallOverlay,
+                                onCheckedChange = onToggleShowOverlay,
+                                modifier = Modifier.testTag("toggle_show_overlay")
+                            )
+                        }
+
+                        RowDivider()
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 11.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Layers,
+                                contentDescription = null,
+                                tint = if (backgroundStatus.canDrawOverlays) accents.incoming else accents.manual,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.bg_overlay_perm_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (backgroundStatus.canDrawOverlays) R.string.bg_overlay_perm_granted
+                                        else R.string.bg_overlay_perm_needed
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (backgroundStatus.canDrawOverlays) {
+                                TextButton(
+                                    onClick = onPreviewOverlay,
+                                    modifier = Modifier.testTag("preview_overlay_button")
+                                ) {
+                                    Text("Preview")
+                                }
+                            } else {
+                                TextButton(
+                                    onClick = onOpenOverlaySettings,
+                                    modifier = Modifier.testTag("open_overlay_settings_button")
+                                ) {
+                                    Text("Allow")
+                                }
+                            }
+                        }
+
+                        RowDivider()
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.bg_restart_after_reboot),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

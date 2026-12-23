@@ -21,67 +21,90 @@ class CallStateReceiver : BroadcastReceiver() {
         val app = context.applicationContext as? CallVaultApp ?: return
         val pendingResult = goAsync()
 
-        app.applicationScope.launch {
-            try {
-                when (stateStr) {
-                    TelephonyManager.EXTRA_STATE_RINGING -> {
-                        wasRinging = true
-                        if (incomingNumber.isNotBlank()) {
-                            lastKnownNumber = incomingNumber
-                        }
-                    }
-
-                    TelephonyManager.EXTRA_STATE_OFFHOOK -> {
-                        val isIncoming = wasRinging
-                        val number = incomingNumber.ifBlank { lastKnownNumber }
-                        val settings = app.settingsRepository.current()
-                        val hasMic = PermissionHelper.getStatus(context).hasRecordAudio
-                        if (!hasMic) return@launch
-
-                        val shouldRecord = app.repository.shouldAutoRecordCall(
-                            settings = settings,
-                            phoneNumber = number,
-                            isOutgoing = !isIncoming
-                        )
-                        if (shouldRecord) {
-                            val contactName = PermissionHelper.resolveContactName(context, number)
-                            val title = when {
-                                !contactName.isNullOrBlank() -> contactName
-                                number.isNotBlank() -> number
-                                isIncoming -> "Incoming Call"
-                                else -> "Outgoing Call"
-                            }
-                            CallRecordingService.startRecording(
-                                context = context.applicationContext,
-                                title = title,
-                                phoneNumber = number,
-                                callType = if (isIncoming) CallType.INCOMING else CallType.OUTGOING,
-                                isAuto = true
-                            )
-                        }
-                    }
-
-                    TelephonyManager.EXTRA_STATE_IDLE -> {
-                        if (CallRecordingService.activeState.value.isRecording ||
-                            CallRecordingService.activeState.value.isPendingDelay
-                        ) {
-                            CallRecordingService.stopRecording(context.applicationContext, discard = false)
-                        }
-                        wasRinging = false
-                        lastKnownNumber = ""
-                    }
-                }
-            } finally {
-                pendingResult.finish()
-            }
+        processCallState(app, stateStr, incomingNumber) {
+            pendingResult.finish()
         }
     }
 
     companion object {
-        @Volatile
-        private var wasRinging: Boolean = false
+        fun processCallState(
+            app: CallVaultApp,
+            stateStr: String,
+            incomingNumber: String,
+            onComplete: (() -> Unit)? = null
+        ) {
+            app.applicationScope.launch {
+                try {
+                    when (stateStr) {
+                        TelephonyManager.EXTRA_STATE_RINGING -> {
+                            app.settingsRepository.setCallRinging(incomingNumber)
+                        }
 
-        @Volatile
-        private var lastKnownNumber: String = ""
+                        TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                            // Deduplicate if both BroadcastReceiver and CallMonitorService fire
+                            val active = CallRecordingService.activeState.value
+                            if (active.isRecording || active.isPendingDelay) return@launch
+
+                            if (incomingNumber.isNotBlank()) {
+                                app.settingsRepository.updateLastCallNumber(incomingNumber)
+                            }
+                            val isIncoming = app.settingsRepository.getCallWasRinging()
+                            val number = incomingNumber.ifBlank {
+                                app.settingsRepository.getLastCallNumber()
+                            }
+                            val settings = app.settingsRepository.current()
+                            val perms = PermissionHelper.getStatus(app)
+                            if (!perms.hasRecordAudio) return@launch
+
+                            val shouldRecord = app.repository.shouldAutoRecordCall(
+                                settings = settings,
+                                phoneNumber = number,
+                                isOutgoing = !isIncoming
+                            )
+                            if (shouldRecord) {
+                                val contactName = PermissionHelper.resolveContactName(app, number)
+                                val title = when {
+                                    !contactName.isNullOrBlank() -> contactName
+                                    number.isNotBlank() -> number
+                                    isIncoming -> "Incoming Call"
+                                    else -> "Outgoing Call"
+                                }
+                                val callType = if (isIncoming) CallType.INCOMING else CallType.OUTGOING
+                                val useOverlay = settings.showCallOverlay &&
+                                    app.overlayController.canShowOverlay()
+                                if (useOverlay) {
+                                    app.overlayController.showCallConnectedMenu(
+                                        title = title,
+                                        phoneNumber = number,
+                                        callType = callType,
+                                        autoStartRecording = true
+                                    )
+                                } else {
+                                    CallRecordingService.startRecording(
+                                        context = app,
+                                        title = title,
+                                        phoneNumber = number,
+                                        callType = callType,
+                                        isAuto = true
+                                    )
+                                }
+                            }
+                        }
+
+                        TelephonyManager.EXTRA_STATE_IDLE -> {
+                            CallRecordingService.cancelPromptNotification(app)
+                            app.overlayController.dismiss()
+                            val active = CallRecordingService.activeState.value
+                            if (active.isRecording || active.isPendingDelay) {
+                                CallRecordingService.stopRecording(app, discard = false)
+                            }
+                            app.settingsRepository.clearCallState()
+                        }
+                    }
+                } finally {
+                    onComplete?.invoke()
+                }
+            }
+        }
     }
 }

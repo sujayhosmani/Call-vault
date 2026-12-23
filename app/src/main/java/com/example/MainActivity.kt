@@ -2,8 +2,10 @@ package com.example
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.ContactsContract
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.CallRecordingEntity
+import com.example.data.CallType
+import com.example.service.CallRecordingService
 import com.example.ui.CallVaultAppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.theme.CallVaultTheme
@@ -72,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleAutoStartIntent(intent)
 
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -85,6 +90,8 @@ class MainActivity : ComponentActivity() {
                     onRequestContactsPermission = {
                         contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
                     },
+                    onOpenBatterySettings = ::openBatteryOptimizationSettings,
+                    onOpenOverlaySettings = ::openOverlayPermissionSettings,
                     onImportAudio = {
                         importAudioLauncher.launch(arrayOf("audio/*"))
                     },
@@ -104,6 +111,55 @@ class MainActivity : ComponentActivity() {
                         pickedContactNumber = ""
                     }
                 )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAutoStartIntent(intent)
+    }
+
+    private fun handleAutoStartIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(CallRecordingService.EXTRA_AUTO_START_RECORDING, false) == true) {
+            intent.removeExtra(CallRecordingService.EXTRA_AUTO_START_RECORDING)
+            val title = intent.getStringExtra(CallRecordingService.EXTRA_TITLE).orEmpty()
+                .ifBlank { "Phone Call" }
+            val phone = intent.getStringExtra(CallRecordingService.EXTRA_PHONE).orEmpty()
+            val typeName = intent.getStringExtra(CallRecordingService.EXTRA_CALL_TYPE)
+                ?: CallType.INCOMING.name
+            val callType = runCatching { CallType.valueOf(typeName) }.getOrDefault(CallType.INCOMING)
+            CallRecordingService.startRecording(
+                context = this,
+                title = title,
+                phoneNumber = phone,
+                callType = callType,
+                isAuto = true
+            )
+        }
+    }
+
+    private fun openBatteryOptimizationSettings() {
+        runCatching {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }.onFailure {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+        }
+    }
+
+    private fun openOverlayPermissionSettings() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        )
+        runCatching {
+            startActivity(intent)
+        }.onFailure {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
             }
         }
     }

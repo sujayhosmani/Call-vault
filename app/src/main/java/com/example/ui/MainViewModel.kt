@@ -2,6 +2,8 @@ package com.example.ui
 
 import android.app.Application
 import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.CallVaultApp
@@ -9,6 +11,7 @@ import com.example.data.ActiveRecordingState
 import com.example.data.AppDestination
 import com.example.data.AudioQuality
 import com.example.data.AudioSourceOption
+import com.example.data.BackgroundStatus
 import com.example.data.CallRecordingEntity
 import com.example.data.CallType
 import com.example.data.ExclusionRuleEntity
@@ -20,6 +23,7 @@ import com.example.data.RecordingFilter
 import com.example.data.RecordingListState
 import com.example.data.RuleMode
 import com.example.data.ThemeMode
+import com.example.service.CallMonitorService
 import com.example.service.CallRecordingService
 import com.example.util.PermissionHelper
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -76,6 +80,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _permissionStatus = MutableStateFlow(PermissionHelper.getStatus(application))
     val permissionStatus: StateFlow<PermissionStatus> = _permissionStatus.asStateFlow()
+
+    private val _ignoringBatteryOpt = MutableStateFlow(checkIgnoringBatteryOptimizations())
+    private val _canDrawOverlays = MutableStateFlow(Settings.canDrawOverlays(app))
+
+    val backgroundStatus: StateFlow<BackgroundStatus> = combine(
+        CallMonitorService.isRunning,
+        _ignoringBatteryOpt,
+        _canDrawOverlays
+    ) { running, ignoring, overlays ->
+        BackgroundStatus(
+            isMonitorRunning = running,
+            isIgnoringBatteryOptimizations = ignoring,
+            canDrawOverlays = overlays
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BackgroundStatus())
+
+    private fun checkIgnoringBatteryOptimizations(): Boolean {
+        return runCatching {
+            val pm = app.getSystemService(PowerManager::class.java)
+            pm?.isIgnoringBatteryOptimizations(app.packageName) == true
+        }.getOrDefault(false)
+    }
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages = _messages.asSharedFlow()
@@ -147,6 +173,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshPermissions() {
         _permissionStatus.value = PermissionHelper.getStatus(app)
+        _ignoringBatteryOpt.value = checkIgnoringBatteryOptimizations()
+        _canDrawOverlays.value = Settings.canDrawOverlays(app)
+        app.syncMonitorService()
     }
 
     fun selectDestination(destination: AppDestination) {
@@ -378,6 +407,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _showLegalNoticeDialog.value = true
         }
         settingsRepo.setAutoRecordEnabled(enabled)
+        app.syncMonitorService()
+    }
+
+    fun setKeepMonitoringInBackground(enabled: Boolean) {
+        settingsRepo.setKeepMonitoringInBackground(enabled)
+        app.syncMonitorService()
+    }
+
+    fun setShowCallOverlay(enabled: Boolean) {
+        settingsRepo.setShowCallOverlay(enabled)
+    }
+
+    fun previewCallOverlay() {
+        if (!Settings.canDrawOverlays(app)) {
+            emitMessage("Allow \"Display over other apps\" first to preview the floating menu.")
+            return
+        }
+        app.overlayController.showCallConnectedMenu(
+            title = "Phone Call",
+            phoneNumber = "",
+            callType = CallType.INCOMING,
+            autoStartRecording = false
+        )
     }
 
     fun setRecordMode(mode: RecordMode) = settingsRepo.setRecordMode(mode)

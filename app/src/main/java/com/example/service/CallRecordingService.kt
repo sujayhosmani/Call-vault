@@ -93,7 +93,7 @@ class CallRecordingService : Service() {
         isAutoTriggered = isAuto
         lastNotificationSec = -1L
 
-        val foregroundStarted = runCatching {
+        val startError = runCatching {
             val notification = buildRecordingNotification(
                 title = activeTitle,
                 elapsedText = "00:00",
@@ -105,15 +105,21 @@ class CallRecordingService : Service() {
                 0
             }
             ServiceCompat.startForeground(this, NOTIF_ID_RECORDING, notification, fgsType)
-        }.isSuccess
+        }.exceptionOrNull()
 
-        if (!foregroundStarted) {
-            _activeState.value = ActiveRecordingState(
-                errorMessage = "Unable to start foreground recording service."
-            )
+        if (startError != null) {
+            if (isAuto) {
+                postRecordPromptNotification(this, activeTitle, activePhone, activeCallType)
+            } else {
+                _activeState.value = ActiveRecordingState(
+                    errorMessage = "Unable to start foreground recording service."
+                )
+            }
             stopSelf()
             return
         }
+
+        cancelPromptNotification(this)
 
         val app = application as CallVaultApp
         val settings = app.settingsRepository.current()
@@ -380,6 +386,7 @@ class CallRecordingService : Service() {
         const val EXTRA_IS_AUTO = "extra_is_auto"
 
         private const val NOTIF_ID_RECORDING = 4101
+        private const val NOTIF_ID_PROMPT = 4102
         private const val NOTIF_ID_SAVED_BASE = 5000
 
         private val _activeState = MutableStateFlow(ActiveRecordingState())
@@ -390,6 +397,72 @@ class CallRecordingService : Service() {
                 _activeState.value = _activeState.value.copy(errorMessage = null)
             }
         }
+
+        fun postRecordPromptNotification(
+            context: Context,
+            title: String,
+            phoneNumber: String,
+            callType: CallType
+        ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) return
+            }
+
+            val recordIntent = Intent(context, CallRecordingService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_PHONE, phoneNumber)
+                putExtra(EXTRA_CALL_TYPE, callType.name)
+                putExtra(EXTRA_IS_AUTO, true)
+            }
+            val recordPending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                PendingIntent.getForegroundService(
+                    context, 401, recordIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            } else {
+                PendingIntent.getService(
+                    context, 401, recordIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
+
+            val openIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_AUTO_START_RECORDING, true)
+                putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_PHONE, phoneNumber)
+                putExtra(EXTRA_CALL_TYPE, callType.name)
+            }
+            val openPending = PendingIntent.getActivity(
+                context, 402, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = NotificationCompat.Builder(context, CallVaultApp.CHANNEL_PROMPT)
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setContentTitle(context.getString(R.string.notif_prompt_title))
+                .setContentText(context.getString(R.string.notif_prompt_text))
+                .setAutoCancel(true)
+                .setContentIntent(openPending)
+                .addAction(0, context.getString(R.string.notif_prompt_action), recordPending)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .build()
+
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            manager.notify(NOTIF_ID_PROMPT, notification)
+        }
+
+        fun cancelPromptNotification(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            manager.cancel(NOTIF_ID_PROMPT)
+        }
+
+        const val EXTRA_AUTO_START_RECORDING = "extra_auto_start_recording"
 
         fun startRecording(
             context: Context,
@@ -405,8 +478,11 @@ class CallRecordingService : Service() {
                 putExtra(EXTRA_CALL_TYPE, callType.name)
                 putExtra(EXTRA_IS_AUTO, isAuto)
             }
-            runCatching {
+            val error = runCatching {
                 ContextCompat.startForegroundService(context, intent)
+            }.exceptionOrNull()
+            if (error != null && isAuto) {
+                postRecordPromptNotification(context, title, phoneNumber, callType)
             }
         }
 

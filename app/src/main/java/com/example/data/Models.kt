@@ -110,8 +110,16 @@ data class RecorderSettings(
     val minDurationSec: Int = 3,
     val autoDeleteDays: Int = 0,
     val showPostCallNotification: Boolean = true,
+    val keepMonitoringInBackground: Boolean = true,
+    val showCallOverlay: Boolean = true,
     val legalDisclosureAccepted: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.DARK
+)
+
+data class BackgroundStatus(
+    val isMonitorRunning: Boolean = false,
+    val isIgnoringBatteryOptimizations: Boolean = false,
+    val canDrawOverlays: Boolean = false
 )
 
 data class ActiveRecordingState(

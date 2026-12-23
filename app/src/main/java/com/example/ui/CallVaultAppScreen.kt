@@ -66,6 +66,8 @@ fun CallVaultAppScreen(
     viewModel: MainViewModel,
     onRequestCorePermissions: () -> Unit,
     onRequestContactsPermission: () -> Unit,
+    onOpenBatterySettings: () -> Unit,
+    onOpenOverlaySettings: () -> Unit,
     onImportAudio: () -> Unit,
     onPickContactForRule: () -> Unit,
     onShareRecording: (CallRecordingEntity) -> Unit,
@@ -80,6 +82,7 @@ fun CallVaultAppScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     val permissions by viewModel.permissionStatus.collectAsStateWithLifecycle()
+    val backgroundStatus by viewModel.backgroundStatus.collectAsStateWithLifecycle()
     val activeRecording by viewModel.activeRecording.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val activePlaybackRecording by viewModel.activePlaybackRecording.collectAsStateWithLifecycle()
@@ -250,9 +253,15 @@ fun CallVaultAppScreen(
                             settings = settings,
                             rules = rules,
                             permissionStatus = permissions,
+                            backgroundStatus = backgroundStatus,
                             onSelectRecordMode = viewModel::setRecordMode,
                             onToggleIncoming = viewModel::setRecordIncoming,
                             onToggleOutgoing = viewModel::setRecordOutgoing,
+                            onToggleKeepMonitoring = viewModel::setKeepMonitoringInBackground,
+                            onToggleShowOverlay = viewModel::setShowCallOverlay,
+                            onOpenOverlaySettings = onOpenOverlaySettings,
+                            onPreviewOverlay = viewModel::previewCallOverlay,
+                            onOpenBatterySettings = onOpenBatterySettings,
                             onAddRuleClick = { viewModel.setShowAddRuleDialog(true) },
                             onPickContactClick = onPickContactForRule,
                             onDeleteRule = viewModel::deleteRule,
