@@ -1,0 +1,121 @@
+<resources>
+    <string name="app_name">CallVault</string>
+    <string name="app_tagline">Local Auto Call Recorder</string>
+
+    <!-- Navigation -->
+    <string name="nav_calls">Calls</string>
+    <string name="nav_rules">Rules</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_recording_name">Active Call Recording</string>
+    <string name="channel_recording_desc">Shows status and stop control while a call is being recorded</string>
+    <string name="channel_saved_name">Saved Recordings</string>
+    <string name="channel_saved_desc">Notifies when an automatic call recording finishes saving</string>
+    <string name="notif_recording_title">Recording call</string>
+    <string name="notif_recording_paused">Recording paused</string>
+    <string name="notif_action_stop">Stop</string>
+    <string name="notif_action_pause">Pause</string>
+    <string name="notif_action_resume">Resume</string>
+    <string name="notif_saved_title">Call recording saved</string>
+
+    <!-- Calls / Home -->
+    <string name="search_placeholder">Search callers, numbers, or notes</string>
+    <string name="hero_status_active">Auto-Record Active</string>
+    <string name="hero_status_paused">Auto-Record Paused</string>
+    <string name="hero_status_permissions">Permissions Needed</string>
+    <string name="hero_subtitle_active">Monitoring incoming &amp; outgoing calls locally</string>
+    <string name="hero_subtitle_paused">Tap switch to resume automatic call capture</string>
+    <string name="hero_subtitle_permissions">Grant microphone &amp; phone state access to start</string>
+    <string name="empty_title">Your vault is ready</string>
+    <string name="empty_body">Automatic call recordings will appear here once saved. You can also capture a live microphone recording or import existing audio.</string>
+    <string name="empty_search_title">No matching recordings</string>
+    <string name="empty_search_body">Try another keyword, caller name, or filter chip.</string>
+    <string name="action_record_now">Record Now</string>
+    <string name="action_import_audio">Import Audio</string>
+    <string name="action_grant_access">Grant Access</string>
+    <string name="action_clear_filters">Clear Filters</string>
+
+    <!-- Recording Controls -->
+    <string name="label_live_rec">REC</string>
+    <string name="label_paused">PAUSED</string>
+    <string name="action_stop_save">Stop &amp; Save</string>
+    <string name="action_discard">Discard</string>
+    <string name="manual_sheet_title">New Recording</string>
+    <string name="manual_sheet_subtitle">Record live audio from the device microphone directly into CallVault.</string>
+    <string name="label_caller_name">Caller or label</string>
+    <string name="label_phone_optional">Phone number (optional)</string>
+    <string name="label_call_direction">Call type</string>
+    <string name="action_start_recording">Start Recording</string>
+
+    <!-- Player & Details -->
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_rewind_10">Rewind 10 seconds</string>
+    <string name="action_forward_10">Forward 10 seconds</string>
+    <string name="action_star">Star recording</string>
+    <string name="action_unstar">Remove star</string>
+    <string name="action_share">Share</string>
+    <string name="action_export">Export</string>
+    <string name="action_rename">Edit Info</string>
+    <string name="action_delete">Delete</string>
+    <string name="label_notes">Call notes</string>
+    <string name="notes_placeholder">Add follow-up items, key decisions, or call summary…</string>
+    <string name="action_save_notes">Save Notes</string>
+    <string name="delete_confirm_title">Delete recording?</string>
+    <string name="delete_confirm_body">This permanently removes the audio file and its notes from this device.</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_close">Close</string>
+
+    <!-- Rules -->
+    <string name="rules_header">Auto-Record Rules</string>
+    <string name="rules_mode_title">Recording Mode</string>
+    <string name="rules_direction_title">Call Directions</string>
+    <string name="rules_incoming">Incoming calls</string>
+    <string name="rules_incoming_desc">Capture answered calls automatically</string>
+    <string name="rules_outgoing">Outgoing calls</string>
+    <string name="rules_outgoing_desc">Capture dialed calls once connected</string>
+    <string name="rules_list_title">Number Exceptions</string>
+    <string name="rules_add_number">Add Rule</string>
+    <string name="rules_pick_contact">Pick Contact</string>
+    <string name="rules_empty">No contact rules added yet. Add numbers to always exclude or prioritize.</string>
+    <string name="permissions_title">Device Permissions</string>
+    <string name="compat_title">Android Audio Compatibility</string>
+    <string name="compat_body">On Android 10 and newer, OS restrictions limit direct two-way cellular line capture. CallVault records via the microphone using your chosen audio source—using speakerphone improves clarity for the remote caller on restricted devices.</string>
+
+    <!-- Settings -->
+    <string name="settings_header">Settings</string>
+    <string name="settings_audio_section">Audio Engine</string>
+    <string name="settings_quality">Recording quality</string>
+    <string name="settings_source">Audio source</string>
+    <string name="settings_delay">Start delay</string>
+    <string name="settings_min_duration">Skip short calls</string>
+    <string name="settings_storage_section">Storage &amp; Retention</string>
+    <string name="settings_auto_delete">Auto-delete older than</string>
+    <string name="settings_cleanup_now">Clean up expired files</string>
+    <string name="settings_appearance_section">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_privacy_section">Notifications &amp; Privacy</string>
+    <string name="settings_post_call_notif">Post-call saved notification</string>
+    <string name="settings_legal_notice">Consent &amp; legal notice</string>
+    <string name="settings_clear_all">Delete all recordings</string>
+    <string name="clear_all_title">Delete all recordings?</string>
+    <string name="clear_all_body">This permanently removes every saved audio file and note from CallVault. This action cannot be undone.</string>
+
+    <!-- Legal Disclosure -->
+    <string name="legal_title">Call Recording Notice</string>
+    <string name="legal_body">Call recording laws vary by country and state. Some regions require all parties to consent before a call is recorded. Always inform participants when required by local law.\n\nCallVault stores all recordings strictly on your device inside private app storage. Nothing is uploaded or shared unless you choose to export or share a file.</string>
+    <string name="legal_accept">I Understand</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_search">Search recordings</string>
+    <string name="cd_close_search">Close search</string>
+    <string name="cd_clear_search">Clear search text</string>
+    <string name="cd_record_fab">Start new recording</string>
+    <string name="cd_empty_illustration">Microphone and soundwave vault illustration</string>
+    <string name="cd_waveform">Audio waveform scrubber</string>
+    <string name="cd_delete_rule">Remove rule</string>
+    <string name="cd_open_player">Open recording player</string>
+    <string name="cd_app_logo">CallVault shield mark</string>
+</resources>
